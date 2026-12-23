@@ -241,7 +241,11 @@ function finishRun() {
   run.finished = true;
   if (run.mode === "timed") { for (const it of run.items) recordAnswer(it.q, it.chosen === it.q.answer); save(); }
   const right = run.items.filter(it => it.chosen === it.q.answer).length;
-  const pct = Math.round((100 * right) / run.items.length);
+  renderResults(run, right, Math.round((100 * right) / run.items.length));
+  window.scrollTo({ top: 0 });
+}
+
+function renderResults(run, right, pct) { // the phone app has its own version
   const root = $("#quiz-root");
   root.innerHTML = `<div class="panel result-hero"><div class="score num">${pct}%</div>
       <div><div style="font-weight:700">${right} מתוך ${run.items.length} נכונות · ${esc(MODES[run.mode])}</div>
@@ -256,7 +260,6 @@ function finishRun() {
     }).join("")}`;
   root.querySelectorAll("[data-rate-for]").forEach(el => bindRate(el, quiz.all.find(q => q.id === el.dataset.rateFor)));
   $("#q-again").addEventListener("click", () => { quiz.run = null; renderSetup(); });
-  window.scrollTo({ top: 0 });
 }
 
 document.addEventListener("keydown", e => {

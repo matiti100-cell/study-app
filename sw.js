@@ -1,7 +1,7 @@
 /* Serves the app and the downloaded content from the phone, so everything works offline.
-   69f9a50ad38f and ["./", "app.js", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest", "phone-config.js", "phone.css", "phone.js", "quiz.js", "style.css", "sync.js", "terms.js"] are filled in by app/tools/build_phone.py. */
+   9c17f9839aa5 and ["./", "app.js", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest", "phone-config.js", "phone.css", "phone.js", "quiz.js", "screens.js", "style.css", "sync.js", "terms.js"] are filled in by app/tools/build_phone.py. */
 "use strict";
-const SHELL = "shell-69f9a50ad38f", FILES = ["./", "app.js", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest", "phone-config.js", "phone.css", "phone.js", "quiz.js", "style.css", "sync.js", "terms.js"];
+const SHELL = "shell-9c17f9839aa5", FILES = ["./", "app.js", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest", "phone-config.js", "phone.css", "phone.js", "quiz.js", "screens.js", "style.css", "sync.js", "terms.js"];
 
 self.addEventListener("install", e => e.waitUntil(
   caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())));

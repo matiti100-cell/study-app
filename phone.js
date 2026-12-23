@@ -216,7 +216,7 @@ async function openSlides(s, n) {
 
 /* ---------- home tab: countdown, timeline, this device ---------- */
 const siteShowTab = showTab;
-showTab = name => { siteShowTab(name); document.body.dataset.tab = $(".tabbar [aria-selected=true]")?.dataset.tab || "home"; scrollTo(0, 0); };
+showTab = name => { document.body.classList.remove("study"); siteShowTab(name); document.body.dataset.tab = $(".tabbar [aria-selected=true]")?.dataset.tab || "home"; scrollTo(0, 0); };
 
 const tickIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>`;
 const inDays = n => n === 0 ? "היום" : n === 1 ? "מחר" : n === 2 ? "בעוד יומיים" : `בעוד ${n} ימים`;
