@@ -1,0 +1,100 @@
+/* Phone layout: compact header, tab bar at the bottom, larger touch targets. Loaded after style.css. */
+html { -webkit-text-size-adjust: 100%; }
+body.phone { -webkit-tap-highlight-color: transparent; overflow-x: clip; }
+.phone.locked > :not(.gate) { display: none !important; }
+.phone:not(.locked) .gate { display: none; }
+.phone.viewing { overflow: hidden; }
+
+.phone .toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: .6rem; padding: calc(.5rem + env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) .5rem max(1rem, env(safe-area-inset-left)); }
+.phone .title, .phone .overall-progress { display: none; }
+.phone .search-field { padding: .5rem .7rem; max-width: none; }
+.phone input, .phone textarea { font-size: 16px; }  /* smaller text makes iPhones zoom in */
+.phone .days { flex-direction: row; gap: .3rem; align-items: baseline; }
+.phone .days .num { font-size: 1.05rem; }
+.phone .toolbar > .segmented {
+  position: fixed; z-index: 15; inset: auto 0 0 0; border-radius: 0; gap: 0; justify-self: stretch;
+  padding: .35rem .5rem calc(.35rem + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--hairline);
+}
+.phone .toolbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); } /* a filter would trap the fixed tab bar inside the header */
+.phone .toolbar > .segmented button { flex: 1; min-height: 44px; font-size: .92rem; padding: 0; }
+.phone .toolbar > .segmented button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
+.phone main { padding: 1rem max(1rem, env(safe-area-inset-right)) calc(5.5rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+.phone .toast { bottom: calc(5rem + env(safe-area-inset-bottom)); width: max-content; max-width: calc(100vw - 2rem); text-align: center; background: var(--card); z-index: 60; }
+.phone .search-results { top: calc(3.9rem + env(safe-area-inset-top)); inset-inline: 1rem; width: auto; max-height: calc(100dvh - 9.5rem); }
+
+.phone .chip, .phone .choice { min-height: 36px; padding-inline: .85rem; font-size: .88rem; }
+.phone .btn, .phone .pill-btn { min-height: 44px; padding-inline: 1.2rem; }
+.phone .setup { padding: 1.1rem; }
+.phone .stat { padding: .65rem .9rem; }
+
+/* topics: subjects and parts as wrapping buttons instead of a sidebar */
+.phone .topics-layout { gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+.phone .sidebar { position: static; max-height: none; display: flex; flex-wrap: wrap; gap: .3rem; }
+.phone .nav-subject { display: contents; }
+.phone .sidebar::after { content: ""; order: 2; flex-basis: 100%; height: 0; }
+.phone .nav-item { width: auto; min-height: 40px; padding: .3rem .7rem; }
+.phone .nav-item.subject-row { order: 1; }
+.phone .nav-item.subject-row[aria-expanded="true"] { background: var(--soft); color: var(--ink); }
+.phone .nav-item.sub { order: 3; border: 1px solid var(--hairline); border-radius: 99px; }
+.phone .nav-item.sub[aria-current="true"] { border-color: transparent; }
+.phone .topic-hero { padding: 1rem; }
+.phone .summary { padding: 1rem; line-height: 1.8; }
+.phone .summary-layout { grid-template-columns: minmax(0, 1fr); }
+.phone .summary h3 { scroll-margin-top: calc(4.5rem + env(safe-area-inset-top)); }
+.phone .sum-fig img { max-height: none; }
+.phone .chapter-title { min-width: 100%; text-align: left; }
+.phone table.subs th, .phone table.subs td { padding-inline: .35rem; }
+.phone .formula { white-space: normal; overflow-wrap: anywhere; }
+
+.phone .q-card { padding: 1rem; }
+.phone .opt { padding: .8rem; }
+.phone .q-actions > .muted { display: none; }
+.phone .rate { width: 100%; }
+.phone .rate button { min-height: 40px; min-width: 48px; }
+.phone .rate input { flex: 1; min-width: 0; min-height: 40px; }
+.phone .src-links a, .phone .ref-chip { padding-block: .35rem; }
+.phone .flashcard { min-height: 46dvh; padding: 1.4rem 1.1rem; }
+.phone .rate-btn { min-height: 60px; } .phone .rate-btn kbd { display: none; }
+.phone .rate-row { gap: .4rem; }
+
+/* term list: one card per term */
+.phone .term-list { padding: 1rem; }
+.phone .term-list-head { flex-wrap: wrap; } .phone .term-list-head input { flex: 1; min-width: 0; min-height: 40px; }
+.phone table.tl thead { display: none; }
+.phone table.tl, .phone table.tl tbody { display: block; }
+.phone table.tl tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: .7rem 0; border-bottom: 1px solid var(--hairline); content-visibility: auto; contain-intrinsic-size: auto 110px; }
+.phone table.tl td { border: 0; padding: .1rem 0; grid-column: 1 / -1; }
+.phone table.tl td:first-child { grid-column: 1; } .phone table.tl td:last-child { grid-column: 2; grid-row: 1; }
+.phone table.tl td.en { white-space: normal; text-align: right; color: var(--accent); }
+
+.phone-panel { padding: .4rem 1.1rem .8rem; }
+.phone-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 56px; font-size: .92rem; }
+.phone-row + .phone-row { border-top: 1px solid var(--hairline); }
+.phone-row .btn { flex: none; min-height: 40px; }
+.link-btn.danger { color: var(--late); min-height: 44px; }
+#sync-text { font-size: .82rem; }
+.muted { color: var(--muted); }
+
+.gate { min-height: 100dvh; display: grid; place-items: center; padding: 1.5rem; }
+.gate-card { width: min(100%, 24rem); text-align: center; display: grid; gap: .9rem; justify-items: center; }
+.gate-card img { border-radius: 17px; } .gate-card h1 { margin: 0; font-size: 1.5rem; } .gate-card p { margin: 0; }
+.gate-card form { display: grid; gap: .8rem; width: 100%; } .gate-card .btn { justify-self: stretch; }
+.gate-card input { width: 100%; min-height: 48px; padding: 0 .9rem; border-radius: 12px; border: 1px solid var(--hairline); background: var(--card); }
+.gate-card .line { width: 100%; }
+
+.viewer { position: fixed; inset: 0; z-index: 50; background: #111; color: #fff; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.viewer[hidden] { display: none; }
+.v-top { display: flex; align-items: center; gap: .6rem; padding: .3rem .6rem; }
+.v-title { flex: 1; min-width: 0; font-weight: 600; } .v-count { direction: ltr; padding-inline: .5rem; }
+.v-close { width: 44px; height: 44px; border: 0; background: none; font-size: 1.2rem; color: #fff; }
+.v-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.v-img { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: center; direction: ltr; }
+.v-img img { max-width: 100%; max-height: 100%; }
+.v-img.zoom { display: block; } .v-img.zoom img { max-width: none; max-height: none; width: 230%; }
+.v-nav { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; padding: .6rem 1rem; } .v-nav .btn { justify-self: stretch; }
+.viewer .btn.secondary { background: #333; color: #fff; }
+.v-msg { margin: auto; text-align: center; padding: 1.5rem; } .v-msg .btn { justify-self: center; }
+
+/* the start button stays in reach under a long list of parts */
+.phone .setup .start-row { position: sticky; bottom: calc(3.9rem + env(safe-area-inset-bottom)); z-index: 5; background: var(--card); margin: 0 -1.1rem -1.1rem; padding: .7rem 1.1rem; border-top: 1px solid var(--hairline); border-radius: 0 0 var(--radius) var(--radius); }
+.phone .explain > div:first-child { display: none; } /* book pages open only on the Mac */

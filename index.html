@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ידע 2027</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ידע 2027">
+  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="phone.css">
+</head>
+<body class="phone locked">
+  <div id="gate" class="gate"></div>
+  <header class="toolbar">
+    <div class="title-wrap">
+      <div class="title">ידע 2027</div>
+      <label class="search-field">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="search" type="search" placeholder="חיפוש מונח…" autocomplete="off" aria-label="חיפוש מונח">
+      </label>
+    </div>
+
+    <nav class="segmented" role="tablist" aria-label="לשוניות">
+      <button role="tab" data-tab="home" aria-selected="true">בית</button>
+      <button role="tab" data-tab="topics">נושאים</button>
+      <button role="tab" data-tab="questions">שאלות</button>
+      <button role="tab" data-tab="terms">מונחים</button>
+    </nav>
+
+    <div class="overall" aria-live="polite">
+      <div class="overall-progress">
+        <div class="overall-label"><span>הושלם</span><span class="num" id="overall-pct">–</span></div>
+        <div class="line"><span id="overall-fill"></span></div>
+      </div>
+      <div class="days"><span class="num" id="days-left">–</span><small>ימים</small></div>
+    </div>
+  </header>
+
+  <div id="search-results" class="search-results" hidden></div>
+
+  <main>
+    <section id="tab-home" class="tab-panel">
+      <div class="subjects" id="subjects"></div>
+      <div class="panel calendar-panel" id="calendar"></div>
+    </section>
+
+    <section id="tab-topics" class="tab-panel" hidden>
+      <div class="topics-layout">
+        <aside class="panel sidebar" id="topics-nav" aria-label="נושאים"></aside>
+        <div class="topics-main" id="topics-main"></div>
+      </div>
+    </section>
+    <section id="tab-questions" class="tab-panel" hidden>
+      <div id="quiz-root" class="quiz-root"></div>
+    </section>
+    <section id="tab-terms" class="tab-panel" hidden>
+      <div id="terms-root" class="quiz-root"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="phone-config.js"></script>
+  <script src="app.js"></script>
+  <script src="summary.js"></script>
+  <script src="quiz.js"></script>
+  <script src="terms.js"></script>
+  <script src="sync.js"></script>
+  <script src="phone.js"></script>
+</body>
+</html>
