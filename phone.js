@@ -50,6 +50,12 @@ async function getPack(p, onbytes) {
 }
 const missing = (m, test) => m.packs.filter(p => test(p) && have()[p.name] !== p.sha);
 const needed = p => p.group !== "slides" || have()[p.name];  // slides already on the phone are kept up to date
+async function dropOld(m) {              // packs that are no longer part of the app
+  const names = new Set(m.packs.map(p => p.name)), h = have();
+  for (const k of await caches.keys()) if (k.startsWith("pack:") && !names.has(k.split(":")[1])) await caches.delete(k);
+  for (const n of Object.keys(h)) if (!names.has(n)) delete h[n];
+  LS.set("packs", h);
+}
 async function getPacks(list, onprogress) {
   const total = list.reduce((s, p) => s + p.size, 0);
   let got = 0;
@@ -173,18 +179,20 @@ function frame(title, inner) {
   viewer.hidden = false; document.body.classList.add("viewing");
   $(".v-close", viewer).addEventListener("click", closeViewer);
 }
-function viewImage(src) {
-  frame("", `<div class="v-img"><img src="${esc(src)}" alt=""></div>`);
+function viewImage(src, title = "") {
+  frame(title, `<div class="v-img"><img src="${esc(src)}" alt=""></div>`);
   $(".v-img", viewer).addEventListener("click", e => e.currentTarget.classList.toggle("zoom"));
 }
 async function openSlides(s, n) {
   const p = (LS.get("manifest")?.packs || []).find(x => x.name === `slides-${s.id}`);
   if (!p) return;
   if (!have()[p.name]) {
+    const one = `/api/slide?s=${s.id}&n=${n}`;   // slides that questions point to are always on the phone
+    if (await caches.match(one)) { viewImage(one, `${s.name} · שקופית ${n}`); return; }
     frame(s.name, `<div class="v-msg"><p>המצגת המלאה עוד לא במכשיר (${mb(p.size)}).</p><button class="btn" id="v-get">הורדה ופתיחה</button></div>`);
     $("#v-get").addEventListener("click", async ev => {
       const b = ev.currentTarget; b.disabled = true;
-      try { let got = 0; await getPack(p, k => { got += k; b.textContent = `${Math.round((100 * got) / p.size)}%`; }); if (b.isConnected) openSlides(s, n); renderPhonePanel(); }
+      try { let got = 0; await getPack(p, k => { got += k; b.textContent = `${Math.round((100 * got) / p.size)}%`; }); if (b.isConnected) openSlides(s, n); }
       catch (err) { b.disabled = false; b.textContent = "ניסיון נוסף"; toast(problem(err), true); }
     });
     return;
@@ -206,31 +214,74 @@ async function openSlides(s, n) {
   show(n);
 }
 
-/* ---------- home panel (in place of the calendar) ---------- */
-let busyText = "";
+/* ---------- home tab: countdown, timeline, this device ---------- */
+const siteShowTab = showTab;
+showTab = name => { siteShowTab(name); document.body.dataset.tab = $(".tabbar [aria-selected=true]")?.dataset.tab || "home"; scrollTo(0, 0); };
+
+const tickIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>`;
+const inDays = n => n === 0 ? "היום" : n === 1 ? "מחר" : n === 2 ? "בעוד יומיים" : `בעוד ${n} ימים`;
+const leftDays = n => n === 0 ? "יום אחרון" : n === 1 ? "נשאר יום" : n === 2 ? "נשארו יומיים" : `נשארו ${n} ימים`;
+const range = (a, b) => `<span class="num">${a === b ? fmt(a) : `${fmt(a)} – ${fmt(b)}`}</span>`;
+
+renderOverall = () => {
+  const all = subjects().flatMap(units), n = all.filter(u => isDone(u.id)).length, pct = Math.round((100 * n) / all.length);
+  const exam = state.schedule.exam.slice(0, 10), d = Math.max(daysBetween(todayISO(), exam), 0), len = 2 * Math.PI * 34;
+  $("#hero").innerHTML = `<div class="hero">
+    <div><div class="hero-days"><b class="num">${d}</b><span>ימים למבחן</span></div>
+      <p>מועד א׳ · ${parseISO(exam).toLocaleDateString("he-IL", { weekday: "long" })}, <span class="num">${fmt(exam)}.${exam.slice(0, 4)}</span></p></div>
+    <div class="ring" role="img" aria-label="הושלמו ${pct} אחוז מהחומר"><svg viewBox="0 0 80 80" aria-hidden="true">
+      <defs><linearGradient id="ring-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3fc6a6"/><stop offset="1" stop-color="#4f8df5"/></linearGradient></defs>
+      <circle cx="40" cy="40" r="34"/><circle class="on" cx="40" cy="40" r="34" stroke-dasharray="${len}" stroke-dashoffset="${len * (1 - n / all.length)}"/></svg>
+      <div><b class="num">${pct}%</b><small>הושלם</small></div></div>
+  </div>`;
+};
+
+let openRow; // the subject whose parts are shown; at first, the one to study now
+renderSubjects = () => {
+  const today = todayISO(), { registration: reg, breakPeriod: brk, exam, examB } = state.schedule;
+  const left = t => units(t).filter(u => !isDone(u.id)).length;
+  const now = [...subjects()].sort((a, b) => (a.planned.from < b.planned.from ? -1 : 1)).find(left);
+  if (openRow === undefined) openRow = now?.id || null;
+  const when = (from, to) => today > to ? "" : today >= from ? leftDays(daysBetween(today, to)) : inDays(daysBetween(today, from));
+  const event = (name, a, b, cls = "") => ({ from: a.slice(0, 10), html: `<li class="ev ${cls} ${today > b.slice(0, 10) ? "past" : ""}"><span class="dot"></span>
+    <div class="t-row"><span class="t-main"><span class="t-name">${name}</span><small>${range(a.slice(0, 10), b.slice(0, 10))}</small></span><span class="t-when">${when(a.slice(0, 10), b.slice(0, 10))}</span></div></li>` });
+  const rows = subjects().map(t => {
+    const u = units(t), n = u.length - left(t), { from, to } = t.planned, all = n === u.length, late = !all && today > to, open = openRow === t.id;
+    const label = i => t.sections.find(s => s.id === i.id)?.name || i.label;
+    return { from, html: `<li class="subj ${t.color} ${all ? "all" : ""} ${t === now ? "now" : ""}"><span class="dot">${all ? tickIcon : ""}</span>
+      <button class="t-row" data-row="${t.id}" aria-expanded="${open}"><span class="t-main"><span class="t-name">${esc(t.name)}</span><small>${range(from, to)}${all ? "" : ` · ${n} מתוך ${u.length}`}</small></span>
+        <span class="t-when ${late ? "late" : ""}">${all ? "הושלם" : late ? "באיחור" : when(from, to)}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
+      ${open ? `<div class="parts">${u.map(x => `<button class="part" data-unit="${x.id}" aria-pressed="${isDone(x.id)}"><span class="box">${tickIcon}</span>${esc(label(x))}</button>`).join("")}</div>` : ""}</li>` };
+  });
+  rows.push(event("הפסקה", brk.from, brk.to), event("הרשמה למבחן", reg.open, reg.close, "key"), event("מבחן · מועד א׳", exam, exam, "key"), event("מבחן · מועד ב׳", examB, examB));
+  rows.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+  $("#subjects").innerHTML = `<h2 class="home-h">הלו״ז שלי</h2><ul class="panel timeline">${rows.map(r => r.html).join("")}</ul>`;
+  $("#subjects").querySelectorAll("[data-row]").forEach(b => b.addEventListener("click", () => { openRow = openRow === b.dataset.row ? null : b.dataset.row; renderSubjects(); }));
+  $("#subjects").querySelectorAll("[data-unit]").forEach(b => b.addEventListener("click", () => {
+    const id = b.dataset.unit;
+    if (isDone(id)) delete state.progress.done[id]; else state.progress.done[id] = true;
+    save(); renderSubjects(); renderOverall();
+  }));
+};
+
 renderCalendar = () => renderPhonePanel();
+let panelOpen = false;
 function renderPhonePanel() {
   const el = $("#calendar"), m = LS.get("manifest");
   if (!m) return;
-  const slides = missing(m, p => p.group === "slides"), size = slides.reduce((s, p) => s + p.size, 0);
-  const sync = Sync.busy ? "מסנכרן…" : Sync.error ? (Sync.error.key ? "המפתח פג או בוטל – ההתקדמות נשמרת רק כאן" : "אין חיבור – ההתקדמות נשמרת כאן ותסונכרן אחר כך")
+  const sync = Sync.busy ? "מסנכרן…" : Sync.error ? (Sync.error.key ? "המפתח פג או בוטל" : "אין חיבור – יסונכרן אחר כך")
     : Sync.at ? `סונכרן ב-${new Date(Sync.at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}` : "ממתין לסנכרון";
-  el.innerHTML = `<div class="cal-head"><h2>המכשיר הזה</h2><span class="muted" id="sync-text">${sync}</span></div>
-    <div class="phone-panel">
-      <div class="phone-row"><span>${slides.length ? `מצגות מלאות: ${m.packs.filter(p => p.group === "slides").length - slides.length} מתוך ${m.packs.filter(p => p.group === "slides").length} במכשיר` : "כל המצגות במכשיר"}</span>
-        ${slides.length ? `<button class="btn secondary" id="get-all" ${busyText ? "disabled" : ""}>${busyText || `הורדת הכול · ${mb(size)}`}</button>` : ""}</div>
-      <div class="phone-row"><span>החומר עודכן ב-${esc(m.built)}</span><button class="btn secondary" id="refresh">בדיקת עדכון</button></div>
-      <div class="phone-row"><span>${Sync.error?.key ? "דרוש מפתח חדש" : "הסרת החומר והמפתח מהמכשיר"}</span>${Sync.error?.key ? `<button class="btn" id="new-key">הזנת מפתח</button>` : `<button class="link-btn danger" id="wipe">ניתוק</button>`}</div>
-    </div>`;
-  $("#get-all")?.addEventListener("click", async () => {
-    busyText = "0%"; renderPhonePanel();
-    try { await getPacks(slides, (g, t) => { busyText = `${Math.round((100 * g) / t)}%`; const b = $("#get-all"); if (b) b.textContent = busyText; }); }
-    catch (e) { toast(problem(e), true); }
-    busyText = ""; renderPhonePanel();
-  });
+  el.innerHTML = `<div class="panel phone-panel">
+    <a class="phone-row" href="https://calendar.google.com/" target="_blank" rel="noopener"><span>היומן שלי ב-Google</span><span class="muted">פתיחה ↗</span></a>
+    ${Sync.error?.key ? `<div class="phone-row"><span>דרוש מפתח חדש. ההתקדמות נשמרת בינתיים כאן.</span><button class="btn" id="new-key">הזנה</button></div>` : ""}
+    <details ${panelOpen ? "open" : ""}><summary class="phone-row"><span>המכשיר הזה</span><span class="muted" id="sync-text">${sync}</span></summary>
+      <div class="phone-row"><span>החומר עודכן ב-<span class="num">${esc(m.built)}</span></span><button class="link-btn" id="refresh">בדיקת עדכון</button></div>
+      <div class="phone-row"><span>הסרת החומר והמפתח</span><button class="link-btn danger" id="wipe">ניתוק</button></div></details>
+  </div>`;
+  $("details", el).addEventListener("toggle", e => { panelOpen = e.target.open; });
   $("#refresh").addEventListener("click", async () => { toast("בודק…"); try { if (!(await update())) toast("הכול מעודכן"); } catch (e) { toast(problem(e), true); } syncNow(); });
   $("#new-key")?.addEventListener("click", () => askKey());
-  $("#wipe")?.addEventListener("click", async () => {
+  $("#wipe").addEventListener("click", async () => {
     if (!confirm("למחוק מהמכשיר את כל החומר ואת המפתח? ההתקדמות שכבר סונכרנה נשמרת ב-GitHub.")) return;
     await syncNow();
     if (Sync.error && !confirm("ההתקדמות האחרונה עוד לא סונכרנה ותאבד. להמשיך?")) return;
@@ -244,6 +295,7 @@ function renderPhonePanel() {
 /* ---------- start ---------- */
 async function update() {
   const m = await manifest(), list = missing(m, needed);
+  await dropOld(m);
   if (!list.length) { LS.set("manifest", m); renderPhonePanel(); return false; }
   await getPacks(list, () => {});
   LS.set("manifest", m);
